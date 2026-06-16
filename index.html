@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIESEC in Greece — Network Tracker 25.26</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+  <style>
+    /* ── Futuristic font overrides (in case styles.css loads after) ── */
+    :root {
+      --font-head: 'Space Grotesk', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    /* ── Welcome page animations ── */
+    #view-welcome {
+      transition: opacity 0.5s cubic-bezier(0.4,0,0.2,1), transform 0.5s cubic-bezier(0.4,0,0.2,1);
+    }
+    #view-welcome.fade-out {
+      opacity: 0;
+      transform: translateY(-18px);
+      pointer-events: none;
+    }
+    .shell {
+      animation: shellFadeIn 0.5s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    @keyframes shellFadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Floating orbs behind welcome ── */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      pointer-events: none;
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 320px; height: 320px;
+      background: rgba(59,110,245,0.13);
+      top: -60px; left: 10%;
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: 240px; height: 240px;
+      background: rgba(124,92,252,0.10);
+      bottom: 80px; right: 8%;
+      animation-delay: -3s;
+    }
+    .orb-3 {
+      width: 180px; height: 180px;
+      background: rgba(0,196,154,0.09);
+      top: 40%; left: 60%;
+      animation-delay: -5s;
+    }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(20px, 30px) scale(1.08); }
+    }
+
+    /* ── Animated grid dots ── */
+    #view-welcome::before {
+      animation: gridPulse 4s ease-in-out infinite alternate;
+    }
+    @keyframes gridPulse {
+      from { opacity: 0.6; }
+      to   { opacity: 1; }
+    }
+
+    /* ── Stagger entry for welcome elements ── */
+    .welcome-logo     { animation: riseIn 0.6s 0.1s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-h1       { animation: riseIn 0.6s 0.2s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-sub      { animation: riseIn 0.6s 0.3s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-pills    { animation: riseIn 0.6s 0.4s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-cta      { animation: riseIn 0.6s 0.5s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-stats-row{ animation: riseIn 0.6s 0.6s cubic-bezier(0.4,0,0.2,1) both; }
+    .welcome-lc-dots  { animation: riseIn 0.6s 0.7s cubic-bezier(0.4,0,0.2,1) both; }
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── LC dots float ── */
+    .welcome-lc-dot {
+      animation: floatDot 3s ease-in-out infinite alternate;
+    }
+    .welcome-lc-dot:nth-child(1) { animation-delay: 0s; }
+    .welcome-lc-dot:nth-child(2) { animation-delay: 0.4s; }
+    .welcome-lc-dot:nth-child(3) { animation-delay: 0.8s; }
+    .welcome-lc-dot:nth-child(4) { animation-delay: 1.2s; }
+    .welcome-lc-dot:nth-child(5) { animation-delay: 1.6s; }
+    .welcome-lc-dot:nth-child(6) { animation-delay: 2.0s; }
+    @keyframes floatDot {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-6px); }
+    }
+
+    /* ── Hexmark pulse ── */
+    .welcome-hexmark {
+      animation: hexPulse 3s ease-in-out infinite;
+    }
+    @keyframes hexPulse {
+      0%,100% { box-shadow: 0 8px 24px rgba(59,110,245,0.28); }
+      50%      { box-shadow: 0 8px 40px rgba(59,110,245,0.50); }
+    }
+
+    /* ── Scanline shimmer on h1 ── */
+    .welcome-h1 {
+      position: relative;
+      background: linear-gradient(90deg, var(--text) 0%, var(--blue) 50%, var(--text) 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: riseIn 0.6s 0.2s cubic-bezier(0.4,0,0.2,1) both,
+                 shimmer 5s 1s linear infinite;
+    }
+    .welcome-h1 .accent {
+      background: none;
+      -webkit-text-fill-color: var(--blue);
+    }
+    @keyframes shimmer {
+      from { background-position: 200% center; }
+      to   { background-position: -200% center; }
+    }
+
+    /* ── Back to welcome button ── */
+    .back-to-welcome {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+      white-space: nowrap;
+    }
+    .back-to-welcome:hover {
+      background: var(--blue-dim);
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateX(-2px);
+    }
+    .back-to-welcome .arrow { font-size: 14px; }
+
+    /* ── Inject back button into page-header ── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .page-header-text { flex: 1; }
+    .page-header-text h1 {
+      font-family: var(--font-head);
+      font-size: 24px; font-weight: 700;
+      letter-spacing: -0.02em; margin-bottom: 4px;
+      color: var(--text);
+    }
+    .page-header-text h1 span { color: var(--blue); }
+    .page-header-text p { color: var(--text2); font-size: 13px; }
+
+    /* ── CTA button shimmer ── */
+    .welcome-cta {
+      position: relative;
+      overflow: hidden;
+    }
+    .welcome-cta::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      animation: ctaSweep 3s ease-in-out 1.5s infinite;
+    }
+    @keyframes ctaSweep {
+      from { left: -60%; }
+      to   { left: 120%; }
+    }
+
+    /* ── Logo zone comment hint (invisible, for devs) ── */
+    /* LOGO PLACEMENT: replace .welcome-hexmark div with your <img> tag — see HTML comment below */
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     WELCOME PAGE
+══════════════════════════════════════════ -->
+<div id="view-welcome">
+
+  <!-- NEW: background effect layers -->
+  <div class="vignette-layer"></div>
+  <div class="scanline-layer"></div>
+  <div class="glow-ring glow-ring-lg"></div>
+  <div class="glow-ring glow-ring-sm"></div>
+
+  <!-- existing orbs stay here -->
+  <div class="orb orb-1"></div>
+  
+  <!-- Animated background orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="welcome-logo">
+
+    <!--
+    ╔══════════════════════════════════════════════════╗
+    ║  🖼  LOGO PLACEMENT — TWO OPTIONS                ║
+    ║                                                  ║
+    ║  OPTION A — Use an image file:                   ║
+    ║  Replace the <div class="welcome-hexmark"> below ║
+    ║  with this:                                      ║
+    ║                                                  ║
+    ║  <img src="assets/aiesec-logo.png"               ║
+    ║       alt="AIESEC in Greece"                     ║
+    ║       style="height:56px;width:auto">            ║
+    ║                                                  ║
+    ║  OPTION B — Use an SVG inline:                   ║
+    ║  Replace the <div class="welcome-hexmark"> below ║
+    ║  with your <svg ...>...</svg> tag directly.      ║
+    ║                                                  ║
+    ║  Keep the .welcome-org div beside it either way. ║
+    ╚══════════════════════════════════════════════════╝
+    -->
+
+    <!-- Current placeholder — replace this entire div with your logo -->
+    <img src="assets/OMGFullBlue.png.png" alt="AIESEC in Greece" style="height:100px;width:auto">
+  </div>
+
+  <h1 class="welcome-h1">Network Tracker<br><span class="accent">25.26</span></h1>
+  <p class="welcome-sub">
+    Your real-time view of AIESEC in Greece's network — Exchange, Membership, and Growth, all in one place.
+  </p>
+
+  <div class="welcome-pills">
+    <span class="welcome-pill active-pill">Term 2025–2026</span>
+    <span class="welcome-pill">4 LCs · 2 OEs</span>
+    <span class="welcome-pill">oGV · iGV · oGTa · iGTa</span>
+    <span class="welcome-pill">Live Data</span>
+  </div>
+
+  <button class="welcome-cta" onclick="goToDashboard()">
+    Open Dashboard →
+  </button>
+
+  <div class="welcome-stats-row">
+    <div class="welcome-stat">
+      <div class="welcome-stat-val" id="w-lcs">6</div>
+      <div class="welcome-stat-lbl">LCs</div>
+    </div>
+    <div class="welcome-stat">
+      <div class="welcome-stat-val" id="w-apds">—</div>
+      <div class="welcome-stat-lbl">Total APDs</div>
+    </div>
+    <div class="welcome-stat">
+      <div class="welcome-stat-val" id="w-re">—</div>
+      <div class="welcome-stat-lbl">Total RE</div>
+    </div>
+    <div class="welcome-stat">
+      <div class="welcome-stat-val" id="w-co">—</div>
+      <div class="welcome-stat-lbl">Total CO</div>
+    </div>
+  </div>
+
+  <div class="welcome-lc-dots">
+    <div class="welcome-lc-dot" style="background:#6e08e0" title="LC Athens"></div>
+    <div class="welcome-lc-dot" style="background:#00d4aa" title="LC UOM-Thessaloniki"></div>
+    <div class="welcome-lc-dot" style="background:#74259a" title="LC AUTH"></div>
+    <div class="welcome-lc-dot" style="background:#43a8d8" title="LC UNIPI"></div>
+    <div class="welcome-lc-dot" style="background:#005222" title="OE Volos"></div>
+    <div class="welcome-lc-dot" style="background:#ffc845" title="OE UOI"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP SHELL (sidebar + content)
+══════════════════════════════════════════ -->
+<div class="shell" style="display:none">
+
+  <!-- ════ SIDEBAR ════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="mark">
+        <!--
+        ╔══════════════════════════════════════════════════╗
+        ║  🖼  SIDEBAR LOGO PLACEMENT                      ║
+        ║                                                  ║
+        ║  Replace the <div class="hexmark"> below with:  ║
+        ║                                                  ║
+        ║  <img src="assets/aiesec-logo.png"               ║
+        ║       alt="AIESEC"                               ║
+        ║       style="height:34px;width:auto">            ║
+        ║                                                  ║
+        ║  Or keep as-is and just update the "AI" text.   ║
+        ╚══════════════════════════════════════════════════╝
+        -->
+        <img src="assets/ScreamBlue.png" alt="AIESEC in Greece" 
+     style="height:40px; width:auto">
+        <div>
+          <div class="org-name">AIESEC<br>in Greece</div>
+        </div>
+      </div>
+      <div class="term">Network Tracker 25.26</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item" data-view="dashboard"  onclick="showView('dashboard')"><span class="dot"></span>Network Dashboard</div>
+        <div class="nav-item" data-view="rankings"   onclick="showView('rankings')"><span class="dot"></span>Rankings & Clusters</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Programs</div>
+        <div class="nav-item" data-view="products"   onclick="showView('products')"><span class="dot"></span>Programs Contribution</div>
+        <div class="nav-item" data-view="monthly"    onclick="showView('monthly')"><span class="dot"></span>Monthly Breakdown</div>
+        <div class="nav-item" data-view="conversion" onclick="showView('conversion')"><span class="dot"></span>Conversion Rates</div>
+        <div class="nav-item" data-view="progress"   onclick="showView('progress')"><span class="dot"></span>P/A Progress by LC</div>
+        <div class="nav-item" data-view="growth"     onclick="showView('growth')"><span class="dot"></span>Growth Visualization</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">People</div>
+        <div class="nav-item" data-view="tm" onclick="showView('tm')"><span class="dot"></span>TM Dashboard</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Data</div>
+        <div class="nav-item" data-view="input" onclick="showView('input')"><span class="dot"></span>Update Data</div>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="updated"><span class="pulse"></span>Live tracker</div>
+      Term: LC Term 26.27
+    </div>
+  </aside>
+
+  <!-- ════ MAIN CONTENT ════ -->
+  <main class="main">
+
+    <div class="page-header">
+      <!-- ← Back to welcome button -->
+      <button class="back-to-welcome" onclick="goToWelcome()" title="Back to welcome screen">
+        <span class="arrow">←</span> Home
+      </button>
+      <div class="page-header-text">
+        <h1>AIESEC in <span>Greece</span> — Network Tracker</h1>
+        <p>Exchange Performance · Membership Health · Term 25.26</p>
+      </div>
+    </div>
+
+    <!-- ══════ DASHBOARD ══════ -->
+    <div class="view active" id="view-dashboard">
+
+      <div class="alert warning">
+        <span class="alert-icon">⚠</span>
+        <span><strong>Pacing Alert:</strong> Network is at 33.5% of APD goal with 4 months remaining. Athens leads with 62 APDs. OE Volos requires urgent intervention.</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total APDs</div>
+          <div class="stat-value" id="stat-apd">201</div>
+          <div class="stat-sub">Goal: 600</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>APD Progress</span><span>33%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:33%;background:var(--blue)"></div></div>
+          </div>
+          <div class="stat-pace at-risk">⚡ At Risk</div>
+        </div>
+        <div class="stat-card teal">
+          <div class="stat-label">Total RE</div>
+          <div class="stat-value" id="stat-re">134</div>
+          <div class="stat-sub">Goal: 395</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>RE Progress</span><span>34%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:34%;background:var(--teal)"></div></div>
+          </div>
+          <div class="stat-pace at-risk">⚡ At Risk</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Total CO</div>
+          <div class="stat-value" id="stat-co">87</div>
+          <div class="stat-sub">Goal: 260</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>CO Progress</span><span>33%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:33%;background:var(--green)"></div></div>
+          </div>
+          <div class="stat-pace on-track">✓ On Track</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">oGV APDs</div>
+          <div class="stat-value" id="stat-ogv">103</div>
+          <div class="stat-sub">Goal: 280</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>oGV Progress</span><span>37%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:37%;background:var(--amber)"></div></div>
+          </div>
+          <div class="stat-pace at-risk">⚡ At Risk</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">iGV APDs</div>
+          <div class="stat-value" id="stat-igv">71</div>
+          <div class="stat-sub">Goal: 200</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>iGV Progress</span><span>36%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:36%;background:var(--purple)"></div></div>
+          </div>
+          <div class="stat-pace on-track">✓ On Track</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">oGTa APDs</div>
+          <div class="stat-value" id="stat-ogta">18</div>
+          <div class="stat-sub">Goal: 60</div>
+          <div class="kpi-progress-wrap">
+            <div class="kpi-progress-label"><span>oGTa Progress</span><span>30%</span></div>
+            <div class="kpi-progress-bg"><div class="kpi-progress-fill" style="width:30%;background:var(--red)"></div></div>
+          </div>
+          <div class="stat-pace off-track">✗ Off Track</div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>LC Performance Overview</h2>
+        <span class="tag">Network Rank · APD Achievement</span>
+      </div>
+
+      <div class="filter-bar">
+        <span class="filter-label">Filter:</span>
+        <button class="filter-btn active" onclick="filterLC('all', this)">All Entities</button>
+        <button class="filter-btn" onclick="filterLC('lc', this)">LCs Only</button>
+        <button class="filter-btn" onclick="filterLC('oe', this)">OEs Only</button>
+        <button class="filter-btn" onclick="filterLC('star', this)">⭐ Star</button>
+        <button class="filter-btn" onclick="filterLC('growth', this)">📈 Growth</button>
+        <button class="filter-btn" onclick="filterLC('build', this)">🔧 Build</button>
+        <button class="filter-btn" onclick="filterLC('risk', this)">🚨 Risk Zone</button>
+      </div>
+
+      <div class="lc-table-wrap">
+        <table class="lc-table" id="lc-main-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Entity</th>
+              <th>Cluster</th>
+              <th>APD Progress</th>
+              <th>oGV</th>
+              <th>iGV</th>
+              <th>oGTa</th>
+              <th>iGTa</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="lc-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">APD Achievement by LC</div>
+          <div class="chart-sub">Actual vs Goal — LC brand colours</div>
+          <canvas id="chart-apd-lc" height="200"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Programs Contribution</div>
+          <div class="chart-sub">APDs distributed by exchange program</div>
+          <canvas id="chart-product-mix" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="full-chart-card">
+        <div class="chart-title">Monthly APD Progression — Network</div>
+        <div class="chart-sub">Cumulative APDs per month across all entities</div>
+        <canvas id="chart-monthly-trend" height="100"></canvas>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ══════ OD MODEL ══════ -->
+    <div class="view" id="view-od-model">
+
+      <div class="section-head">
+        <h2>Organizational Development Index</h2>
+        <span class="tag">ODI = PDI (50%) + HDI (50%)</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Network PDI</div>
+          <div class="stat-value">0.621</div>
+          <div class="stat-sub">Product Development Index</div>
+        </div>
+        <div class="stat-card teal">
+          <div class="stat-label">Network HDI</div>
+          <div class="stat-value">0.584</div>
+          <div class="stat-sub">Health Development Index</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Best ODI</div>
+          <div class="stat-value">0.724</div>
+          <div class="stat-sub">Athens — #1 Greece</div>
+        </div>
+      </div>
+
+      <div class="pdi-hdi-grid">
+        <div class="index-block">
+          <div class="index-block-title">PDI — Product Development Index</div>
+          <div class="index-block-sub">MORE (50%) + BETTER (50%)</div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.07em">MORE 📈 — Volume Metrics</div>
+          <div class="index-metric-row"><span class="index-metric-name">oGV #SU (Signups)</span><span class="index-metric-weight">20%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">oGV #APL (Applications)</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">#Absolute SU Growth</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">#APD (Approved)</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">#RE (Realized)</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">#CO (Completed)</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">#Absolute Growth</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--blue)">—</span></div>
+          <hr class="divider" style="margin:12px 0">
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.07em">BETTER 🎯 — Quality Metrics</div>
+          <div class="index-metric-row"><span class="index-metric-name">%GA SU (Goal Achievement)</span><span class="index-metric-weight">20%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%SU→APP & %SU→APD</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%ACC→APD Conversion</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%APD→RE Conversion</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%FIN→CO Conversion</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Growth Total</span><span class="index-metric-weight">20%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%GA Total</span><span class="index-metric-weight">20%</span><span class="index-metric-score" style="color:var(--teal)">—</span></div>
+        </div>
+
+        <div class="index-block">
+          <div class="index-block-title">HDI — Health Development Index</div>
+          <div class="index-block-sub">Finance (50%) + Membership (50%)</div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.07em">Finance & Legality 💰</div>
+          <div class="index-metric-row"><span class="index-metric-name">%Income GA</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Expense GA</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Profit GA</span><span class="index-metric-weight">20%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">Reserve Contribution</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Product Income GA</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Growth on Reserve</span><span class="index-metric-weight">5%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">Return of Investment</span><span class="index-metric-weight">5%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">EFB Total Index</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--amber)">—</span></div>
+          <hr class="divider" style="margin:12px 0">
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.07em">Membership Development 👥</div>
+          <div class="index-metric-row"><span class="index-metric-name">%Retention Rate</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%GA LPS (Leadership Path)</span><span class="index-metric-weight">7.5%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%GA NPS (Net Promoter)</span><span class="index-metric-weight">7.5%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Advanced Members</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%Performance of LC</span><span class="index-metric-weight">25%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">%GA MX Standards</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">Conference Attendance→HR</span><span class="index-metric-weight">10%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+          <div class="index-metric-row"><span class="index-metric-name">APD to Member ratio</span><span class="index-metric-weight">15%</span><span class="index-metric-score" style="color:var(--purple)">—</span></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>ODI Rankings</h2>
+        <span class="tag">Separated by LC & OE</span>
+      </div>
+      <div class="od-grid" id="odi-cards"></div>
+
+    </div><!-- /od-model -->
+
+    <!-- ══════ RANKINGS ══════ -->
+    <div class="view" id="view-rankings">
+
+      <div class="section-head">
+        <h2>LC &amp; OE Rankings</h2>
+        <span class="tag">By Major KPI</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card purple"><div class="stat-label">Star LCs</div><div class="stat-value">1</div></div>
+        <div class="stat-card blue"><div class="stat-label">Growth LCs</div><div class="stat-value">2</div></div>
+        <div class="stat-card teal"><div class="stat-label">Build LCs</div><div class="stat-value">2</div></div>
+        <div class="stat-card red"><div class="stat-label">Risk Zone</div><div class="stat-value">1</div></div>
+      </div>
+
+      <div class="rankings-tabs">
+        <div class="rankings-tab active" onclick="switchRankPanel('rank-apd', this)">APD Ranking</div>
+        <div class="rankings-tab" onclick="switchRankPanel('rank-su', this)">SU Ranking</div>
+        <div class="rankings-tab" onclick="switchRankPanel('rank-re', this)">RE Ranking</div>
+        <div class="rankings-tab" onclick="switchRankPanel('rank-co', this)">CO Ranking</div>
+      </div>
+
+      <div class="ranking-panel active" id="rank-apd">
+        <div class="section-head"><h2>APD Rankings — All Entities</h2><span class="tag">Sorted by APDs</span></div>
+        <div class="lc-table-wrap">
+          <table class="lc-table">
+            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <tbody id="rank-apd-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ranking-panel" id="rank-su">
+        <div class="section-head"><h2>SU Rankings — All Entities</h2><span class="tag">Sorted by Sign-Ups</span></div>
+        <div class="lc-table-wrap">
+          <table class="lc-table">
+            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <tbody id="rank-su-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ranking-panel" id="rank-re">
+        <div class="section-head"><h2>RE Rankings — All Entities</h2><span class="tag">Sorted by Realized Exchanges</span></div>
+        <div class="lc-table-wrap">
+          <table class="lc-table">
+            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <tbody id="rank-re-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ranking-panel" id="rank-co">
+        <div class="section-head"><h2>CO Rankings — All Entities</h2><span class="tag">Sorted by Completed Exchanges</span></div>
+        <div class="lc-table-wrap">
+          <table class="lc-table">
+            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <tbody id="rank-co-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /rankings -->
+
+    <!-- ══════ PROGRAMS CONTRIBUTION ══════ -->
+    <div class="view" id="view-products">
+      <div class="section-head">
+        <h2>Programs Contribution</h2>
+        <span class="tag">SU → APP → APD → RE → CO</span>
+      </div>
+      <div class="product-tabs" id="product-tab-bar"></div>
+      <div id="funnel-container"></div>
+    </div>
+
+    <!-- ══════ MONTHLY ══════ -->
+    <div class="view" id="view-monthly">
+      <div class="section-head">
+        <h2>Monthly Breakdown</h2>
+        <span class="tag">APD per LC per month</span>
+      </div>
+      <div class="full-chart-card">
+        <div class="chart-title">Monthly APDs — All Entities Stacked</div>
+        <div class="chart-sub">Contribution per entity each month — LC brand colours</div>
+        <canvas id="chart-monthly-stacked" height="140"></canvas>
+      </div>
+      <div class="monthly-grid" id="monthly-cards"></div>
+    </div>
+
+    <!-- ══════ CONVERSION ══════ -->
+    <div class="view" id="view-conversion">
+      <div class="section-head">
+        <h2>Conversion Rate Analysis</h2>
+        <span class="tag">Pipeline quality across all programs</span>
+      </div>
+      <div class="full-chart-card">
+        <div class="chart-title">Funnel Efficiency</div>
+        <div class="chart-sub">APP→APD, APD→RE, RE→CO rates compared across entities</div>
+        <canvas id="chart-conversion" height="120"></canvas>
+      </div>
+      <div class="lc-table-wrap">
+        <table class="lc-table">
+          <thead>
+            <tr>
+              <th>Entity</th><th>SU→APP %</th><th>APP→APD %</th>
+              <th>APD→RE %</th><th>RE→CO %</th><th>Overall CR</th><th>NPS Score</th>
+            </tr>
+          </thead>
+          <tbody id="conv-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════ P/A PROGRESS ══════ -->
+    <div class="view" id="view-progress">
+      <div class="section-head">
+        <h2>Progress / Achievement by LC</h2>
+        <span class="tag">APD · RE · CO — P/A bars per entity</span>
+      </div>
+      <div class="alert warning">
+        <span class="alert-icon">📊</span>
+        <span>Shows actual vs goal progress for all major KPIs. Each bar uses the LC's brand colour.</span>
+      </div>
+      <div class="pa-grid" id="pa-cards"></div>
+    </div>
+
+    <!-- ══════ GROWTH VISUALIZATION ══════ -->
+    <div class="view" id="view-growth">
+      <div class="section-head">
+        <h2>Growth Visualization</h2>
+        <span class="tag">Monthly trends & KPI evolution</span>
+      </div>
+      <div class="growth-grid">
+        <div class="chart-card">
+          <div class="chart-title">Monthly APDs per Entity</div>
+          <div class="chart-sub">Monthly breakdown — LC brand colours</div>
+          <canvas id="chart-growth-apd" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Cumulative APDs by Entity</div>
+          <div class="chart-sub">Running total throughout the term</div>
+          <canvas id="chart-growth-cumulative" height="220"></canvas>
+        </div>
+      </div>
+      <div class="growth-grid">
+        <div class="chart-card">
+          <div class="chart-title">RE Achievement</div>
+          <div class="chart-sub">Realized Exchanges — Actual vs Goal</div>
+          <canvas id="chart-growth-re" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">CO Achievement</div>
+          <div class="chart-sub">Completed Exchanges — Actual vs Goal</div>
+          <canvas id="chart-growth-co" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ TM DASHBOARD ══════ -->
+    <div class="view" id="view-tm">
+      <div class="section-head">
+        <h2>Team Management Dashboard</h2>
+        <span class="tag">Membership Health per Entity</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card blue"><div class="stat-label">Total Members</div><div class="stat-value">482</div><div class="stat-sub">All entities combined</div></div>
+        <div class="stat-card green"><div class="stat-label">Avg Retention</div><div class="stat-value">68%</div><div class="stat-sub">Network average</div></div>
+        <div class="stat-card purple"><div class="stat-label">Advanced %</div><div class="stat-value">34%</div><div class="stat-sub">Members at L2+</div></div>
+        <div class="stat-card amber"><div class="stat-label">NPS Score</div><div class="stat-value">+42</div><div class="stat-sub">Member satisfaction</div></div>
+      </div>
+      <div class="tm-grid" id="tm-cards"></div>
+      <div class="full-chart-card">
+        <div class="chart-title">APD per Member — LC Productivity</div>
+        <div class="chart-sub">APDs divided by active members — LC brand colours</div>
+        <canvas id="chart-apdpm" height="100"></canvas>
+      </div>
+    </div>
+
+    <!-- ══════ DATA INPUT ══════ -->
+    <div class="view" id="view-input">
+      <div class="section-head">
+        <h2>Update Network Data</h2>
+        <span class="tag">Monthly data entry</span>
+      </div>
+      <div id="input-forms"></div>
+      <div style="padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-top:8px">
+        <div style="font-size:13px;color:var(--text3);margin-bottom:8px;font-family:var(--font-mono)">📋 How to use this tracker</div>
+        <ul style="font-size:13px;color:var(--text2);list-style:none;display:flex;flex-direction:column;gap:6px">
+          <li>→ Update data monthly after EXPA export</li>
+          <li>→ OD Model calculates PDI / HDI automatically</li>
+          <li>→ Clusters auto-assign based on ODI score</li>
+          <li>→ Share dashboard with LCPs via Vercel link</li>
+          <li>→ Export any chart via right-click → Save image</li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /.shell -->
+
+<!-- ══════════════════════════════════════════
+     NAVIGATION LOGIC
+══════════════════════════════════════════ -->
+<script>
+  function goToDashboard() {
+    const welcome = document.getElementById('view-welcome');
+    const shell   = document.querySelector('.shell');
+
+    welcome.classList.add('fade-out');
+    setTimeout(() => {
+      welcome.style.display = 'none';
+      shell.style.display   = 'flex';
+      showView('dashboard');
+    }, 480);
+  }
+
+  function goToWelcome() {
+    const welcome = document.getElementById('view-welcome');
+    const shell   = document.querySelector('.shell');
+
+    shell.style.display = 'none';
+    welcome.style.display = 'flex';
+    welcome.classList.remove('fade-out');
+    // Replay entry animations by briefly toggling the element
+    void welcome.offsetWidth;
+  }
+
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    const target = document.getElementById('view-' + name);
+    if (target) target.classList.add('active');
+
+    const navItem = document.querySelector(`.nav-item[data-view="${name}"]`);
+    if (navItem) navItem.classList.add('active');
+  }
+
+  function switchRankPanel(panelId, btn) {
+    document.querySelectorAll('.ranking-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.rankings-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(panelId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function filterLC(type, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // Hook into your existing app.js filterLC logic if defined there
+    if (typeof window.applyLCFilter === 'function') window.applyLCFilter(type);
+  }
+</script>
+
+<!-- Scripts loaded in order: data → charts → app -->
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/expa.js"></script>
+</body>
+</html>
