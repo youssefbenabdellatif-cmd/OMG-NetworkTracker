@@ -1,18 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   expa.js — EXPA GraphQL Integration  (v4 — fully tested)
+   expa.js — EXPA GraphQL Integration (v6.4 — Header-Auth Patched)
    AIESEC in Greece · Network Tracker 25.26
-
-   Confirmed working EXPA API syntax:
-   - Authorization: raw token, no "Bearer" prefix
-   - person_home_lc: [id]         → outgoing
-   - opportunity_home_lc: [id]    → incoming
-   - status: "string"             → single value only
-   - date_approved / date_realized → valid date filters
-   - paging { total_items }       → count field
    ═══════════════════════════════════════════════════════════ */
 
 const EXPA_CONFIG = {
-  TOKEN:      'DOd_RywaG3L4AWDalJS5nMHpuIigHWMPgKonJit3TUc',
+  TOKEN:      'dL770JtlJIEtRbbnTNz_LHwcfwj70IT01FfjDQ5QPTc', // Verified 43-char token
   MC_ID:      1555,
   TERM_START: '2026-02-01',
   TERM_END:   '2027-01-31',
@@ -38,120 +30,103 @@ const EXPA_CONFIG = {
 };
 
 /* ═══════════════════════════════════════════════════════════
-   1.  CORE FETCH HELPER
+   1. CORE FETCH HELPER (With strict header authorization)
    ═══════════════════════════════════════════════════════════ */
 async function expaQuery(query) {
+  const cleanToken = EXPA_CONFIG.TOKEN.trim();
+
   const res = await fetch(EXPA_CONFIG.ENDPOINT, {
     method: 'POST',
     headers: {
-      'Content-Type':  'application/json',
-      'Authorization': EXPA_CONFIG.TOKEN,
+      'Content-Type': 'application/json',
+      'Authorization': cleanToken,
     },
     body: JSON.stringify({ query }),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from EXPA`);
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    console.error('[EXPA] Server response body:', errorText);
+    throw new Error(`HTTP ${res.status} from EXPA`);
+  }
+
   const json = await res.json();
-  if (json.errors?.length) throw new Error(json.errors[0].message);
+  if (json.errors?.length) {
+    console.error('[EXPA GraphQL Error Debug]:', json.errors);
+    throw new Error(json.errors[0].message);
+  }
   return json.data;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   2.  FETCH A SINGLE COUNT
+   2. BATCHED QUERY GENERATOR
    ═══════════════════════════════════════════════════════════ */
-async function fetchCount(query) {
-  try {
-    const data = await expaQuery(query);
-    const node = data?.allOpportunityApplication ?? data?.allPeople;
-    return node?.paging?.total_items ?? 0;
-  } catch (e) {
-    console.warn('[EXPA] count query failed:', e.message);
-    return 0;
-  }
-}
+function buildBatchedQuery() {
+  const S = EXPA_CONFIG.TERM_START;
+  const E = EXPA_CONFIG.TERM_END;
 
-/* ═══════════════════════════════════════════════════════════
-   3.  QUERY BUILDERS
-   Confirmed valid date filter fields:
-     APP  → created_at      (no date filter needed, just status)
-     APD  → date_approved
-     RE   → date_realized
-     CO   → date_realized   (EXPA uses same field for completed)
-
-   Programme IDs: 1 = GV, 5 = GTa
-   ═══════════════════════════════════════════════════════════ */
-const S = EXPA_CONFIG.TERM_START;
-const E = EXPA_CONFIG.TERM_END;
-
-function qOut(lcId, prog, status, dateField) {
-  const dateFilter = dateField ? `${dateField}: { from: "${S}", to: "${E}" }` : '';
-  return `{
-    allOpportunityApplication(filters: {
-      person_home_lc: [${lcId}]
-      programmes: [${prog}]
-      status: "${status}"
-      ${dateFilter}
-    }) { paging { total_items } }
-  }`;
-}
-
-function qIn(lcId, prog, status, dateField) {
-  const dateFilter = dateField ? `${dateField}: { from: "${S}", to: "${E}" }` : '';
-  return `{
-    allOpportunityApplication(filters: {
-      opportunity_home_lc: [${lcId}]
-      programmes: [${prog}]
-      status: "${status}"
-      ${dateFilter}
-    }) { paging { total_items } }
-  }`;
-}
-
-function qSignups(lcId) {
-  return `{
-    allPeople(filters: {
-      home_committee: ${lcId}
-      registered: { from: "${S}", to: "${E}" }
-    }) { paging { total_items } }
-  }`;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   4.  PER-ENTITY FETCH
-   ═══════════════════════════════════════════════════════════ */
-async function fetchEntityData(fullName, lcId) {
   const GV  = 7;
   const GTa = 8;
 
-  const [
-    oGV_app,  oGV_apd,  oGV_re,  oGV_co,
-    iGV_app,  iGV_apd,  iGV_re,  iGV_co,
-    oGTa_app, oGTa_apd, oGTa_re, oGTa_co,
-    iGTa_app, iGTa_apd, iGTa_re, iGTa_co,
-    su,
-  ] = await Promise.all([
-    // oGV
-    fetchCount(qOut(lcId, GV,  'open',      null)),
-    fetchCount(qOut(lcId, GV,  'approved',  'date_approved')),
-    fetchCount(qOut(lcId, GV,  'realized',  'date_realized')),
-    fetchCount(qOut(lcId, GV,  'completed', 'experience_end_date')),
-    // iGV
-    fetchCount(qIn(lcId,  GV,  'open',      null)),
-    fetchCount(qIn(lcId,  GV,  'approved',  'date_approved')),
-    fetchCount(qIn(lcId,  GV,  'realized',  'date_realized')),
-    fetchCount(qIn(lcId,  GV,  'completed', 'experience_end_date')),
-    // oGTa
-    fetchCount(qOut(lcId, GTa, 'open',      null)),
-    fetchCount(qOut(lcId, GTa, 'approved',  'date_approved')),
-    fetchCount(qOut(lcId, GTa, 'realized',  'date_realized')),
-    fetchCount(qOut(lcId, GTa, 'completed', 'experience_end_date')),
-    // iGTa
-    fetchCount(qIn(lcId,  GTa, 'open',      null)),
-    fetchCount(qIn(lcId,  GTa, 'approved',  'date_approved')),
-    fetchCount(qIn(lcId,  GTa, 'realized',  'date_realized')),
-    fetchCount(qIn(lcId,  GTa, 'completed', 'experience_end_date')),
-    // signups
-    fetchCount(qSignups(lcId)),
-  ]);
+  let q = '{\n';
+
+  for (const [name, id] of Object.entries(EXPA_CONFIG.LC_IDS)) {
+
+    // ── oGV ──
+    q += `  lc_${id}_oGV_apd: allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GV}], date_approved: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_oGV_re:  allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GV}], date_realized: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_oGV_co:  allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GV}], status: "completed", experience_end_date: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+
+    // ── iGV ──
+    q += `  lc_${id}_iGV_apd: allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GV}], date_approved: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_iGV_re:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GV}], date_realized: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_iGV_co:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GV}], status: "completed", experience_end_date: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+
+    // ── oGTa ──
+    q += `  lc_${id}_oGTa_apd: allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GTa}], date_approved: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_oGTa_re:  allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GTa}], date_realized: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_oGTa_co:  allOpportunityApplication(filters: { person_home_lc: [${id}], programmes: [${GTa}], status: "completed", experience_end_date: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+
+    // ── iGTa ──
+    q += `  lc_${id}_iGTa_apd: allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GTa}], date_approved: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_iGTa_re:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GTa}], date_realized: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+    q += `  lc_${id}_iGTa_co:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GTa}], status: "completed", experience_end_date: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
+
+    // ── Signups ──
+    q += `  lc_${id}_su: allPeople(filters: { home_committee: ${id} }) { paging { total_items } }\n`;
+  }
+
+  q += '}';
+  return q;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   3. DATA PARSER
+   ═══════════════════════════════════════════════════════════ */
+function parseBatchedResponse(data, fullName, id) {
+  const getCount = (key) => data[`lc_${id}_${key}`]?.paging?.total_items ?? 0;
+
+  const oGV_app  = getCount('oGV_app');
+  const oGV_apd  = getCount('oGV_apd');
+  const oGV_re   = getCount('oGV_re');
+  const oGV_co   = getCount('oGV_co');
+
+  const iGV_app  = getCount('iGV_app');
+  const iGV_apd  = getCount('iGV_apd');
+  const iGV_re   = getCount('iGV_re');
+  const iGV_co   = getCount('iGV_co');
+
+  const oGTa_app = getCount('oGTa_app');
+  const oGTa_apd = getCount('oGTa_apd');
+  const oGTa_re  = getCount('oGTa_re');
+  const oGTa_co  = getCount('oGTa_co');
+
+  const iGTa_app = getCount('iGTa_app');
+  const iGTa_apd = getCount('iGTa_apd');
+  const iGTa_re  = getCount('iGTa_re');
+  const iGTa_co  = getCount('iGTa_co');
+
+  const su       = getCount('su');
 
   const app = oGV_app  + iGV_app  + oGTa_app  + iGTa_app;
   const apd = oGV_apd  + iGV_apd  + oGTa_apd  + iGTa_apd;
@@ -159,30 +134,30 @@ async function fetchEntityData(fullName, lcId) {
   const co  = oGV_co   + iGV_co   + oGTa_co   + iGTa_co;
 
   return {
-    fullName, lcId,
+    fullName, lcId: id,
     su, app, apd, re, co,
     ogv:  oGV_apd,
     igv:  iGV_apd,
     ogta: oGTa_apd,
     igta: iGTa_apd,
     products: {
-      oGV:  { app: oGV_app,  apd: oGV_apd,  re: oGV_re,  co: oGV_co  },
-      iGV:  { app: iGV_app,  apd: iGV_apd,  re: iGV_re,  co: iGV_co  },
-      oGTa: { app: oGTa_app, apd: oGTa_apd, re: oGTa_re, co: oGTa_co },
-      iGTa: { app: iGTa_app, apd: iGTa_apd, re: iGTa_re, co: iGTa_co },
+      oGV:  { su: 0,  app: oGV_app,  apd: oGV_apd,  re: oGV_re,  co: oGV_co  },
+      iGV:  { su: 0,  app: iGV_app,  apd: iGV_apd,  re: iGV_re,  co: iGV_co  },
+      oGTa: { su: 0,  app: oGTa_app, apd: oGTa_apd, re: oGTa_re, co: oGTa_co },
+      iGTa: { su: 0,  app: iGTa_app, apd: iGTa_apd, re: iGTa_re, co: iGTa_co },
     },
   };
 }
 
 /* ═══════════════════════════════════════════════════════════
-   5.  INJECT INTO data.js
+   4. INJECT INTO Tracker Data
    ═══════════════════════════════════════════════════════════ */
 function injectIntoTracker(results) {
   results.forEach(entity => {
     const shortKey = EXPA_CONFIG.LC_KEY_MAP[entity.fullName];
-    if (!shortKey) { console.warn(`[EXPA] No LC_KEY_MAP entry for "${entity.fullName}"`); return; }
+    if (!shortKey) return;
     const lc = DATA?.lcs?.[shortKey];
-    if (!lc) { console.warn(`[EXPA] "${shortKey}" not found in DATA.lcs`); return; }
+    if (!lc) return;
 
     lc.su   = entity.su;
     lc.app  = entity.app;
@@ -193,14 +168,16 @@ function injectIntoTracker(results) {
     lc.igv  = entity.igv;
     lc.ogta = entity.ogta;
     lc.igta = entity.igta;
+    
     lc.funnel = { su: entity.su, app: entity.app, apd: entity.apd, re: entity.re, co: entity.co };
+    lc.productFunnels = entity.products;
 
-    console.log(`[EXPA] ✓ ${shortKey} → APD:${entity.apd} RE:${entity.re} CO:${entity.co} | oGV:${entity.ogv} iGV:${entity.igv} oGTa:${entity.ogta} iGTa:${entity.igta}`);
+    console.log(`[EXPA] ✓ ${shortKey} loaded.`);
   });
 }
 
 /* ═══════════════════════════════════════════════════════════
-   6.  WELCOME BANNER TOTALS
+   5. WELCOME BANNER TOTALS
    ═══════════════════════════════════════════════════════════ */
 function updateWelcomeBanner(results) {
   const sum = (key) => results.reduce((s, r) => s + (r[key] ?? 0), 0);
@@ -216,21 +193,25 @@ function updateWelcomeBanner(results) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   7.  MAIN ENTRY POINT
+   6. MAIN ENTRY POINT
    ═══════════════════════════════════════════════════════════ */
 async function loadEXPAData() {
   if (!EXPA_CONFIG.TOKEN || EXPA_CONFIG.TOKEN === 'PASTE_YOUR_TOKEN_HERE') {
-    console.warn('[EXPA] No token set — using static data from data.js');
     return;
   }
 
-  console.log('[EXPA] Fetching live data from EXPA...');
+  console.log('[EXPA] Fetching live data instantly...');
   showBanner('loading');
 
   try {
-    const results = await Promise.all(
-      Object.entries(EXPA_CONFIG.LC_IDS).map(([name, id]) => fetchEntityData(name, id))
-    );
+    const query = buildBatchedQuery();
+    const rawData = await expaQuery(query);
+
+    const results = [];
+    for (const [name, id] of Object.entries(EXPA_CONFIG.LC_IDS)) {
+      const formatted = parseBatchedResponse(rawData, name, id);
+      results.push(formatted);
+    }
 
     injectIntoTracker(results);
     updateWelcomeBanner(results);
@@ -242,7 +223,14 @@ async function loadEXPAData() {
     };
 
     showBanner('success');
-    if (typeof window.renderAll === 'function') window.renderAll();
+    
+    try {
+      if (typeof window.renderAll === 'function') {
+        window.renderAll();
+      }
+    } catch(renderErr) {
+      console.warn('[EXPA] UI Render encountered a non-fatal error:', renderErr);
+    }
 
   } catch (err) {
     console.error('[EXPA] Fatal error:', err);
@@ -251,7 +239,7 @@ async function loadEXPAData() {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   8.  UI BANNER
+   7. UI BANNER
    ═══════════════════════════════════════════════════════════ */
 function showBanner(state, detail = '') {
   let b = document.getElementById('expa-banner');
@@ -293,8 +281,5 @@ if (!document.getElementById('expa-spin-style')) {
   document.head.appendChild(s);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   9.  AUTO-RUN + MANUAL REFRESH
-   ═══════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', loadEXPAData);
 window.refreshEXPA = loadEXPAData;
