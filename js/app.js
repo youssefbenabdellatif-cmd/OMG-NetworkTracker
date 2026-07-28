@@ -8,15 +8,24 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
 
+  document.querySelector('.shell').style.display = (name === 'welcome') ? 'none' : 'flex';
+  document.getElementById('view-welcome').style.display = (name === 'welcome') ? 'flex' : 'none';
+
   const view = document.getElementById('view-' + name);
   if (view) view.classList.add('active');
 
   const navItem = document.querySelector(`[data-view="${name}"]`);
   if (navItem) navItem.classList.add('active');
 
-  // Show/hide shell (hide on welcome)
-  document.querySelector('.shell').style.display = (name === 'welcome') ? 'none' : 'flex';
-  document.getElementById('view-welcome').style.display = (name === 'welcome') ? 'flex' : 'none';
+  // Rebuild charts only when their view becomes visible
+  setTimeout(() => {
+    if (name === 'dashboard')  buildDashboardCharts();
+    if (name === 'od-model')   buildODICompareChart();
+    if (name === 'monthly')    buildMonthly();
+    if (name === 'conversion') buildConversionChart();
+    if (name === 'tm')         buildTM();
+    if (name === 'growth')     buildGrowthCharts();
+  }, 50);
 }
 
 // ─── Dashboard LC Table ───
@@ -386,41 +395,39 @@ function updateWelcomeStats() {
 document.addEventListener('DOMContentLoaded', () => {
   updateWelcomeStats();
   renderLCTable();
-  buildDashboardCharts();
   buildODICards();
   buildRankings();
-  buildODICompareChart();
   buildProducts();
-  buildMonthly();
-  buildConversionChart();
-  buildTM();
   buildInputForms();
   buildPACards();
-  buildGrowthCharts();
+  // ⚠️ NO chart functions here — charts only build when views become visible
 });
+
 // ─── Called by expa.js after live data is injected ───
 window.renderAll = function() {
   updateWelcomeStats();
   renderLCTable();
-  buildDashboardCharts();
   buildODICards();
   buildRankings();
-  buildODICompareChart();
   buildProducts();
-  buildMonthly();
-  buildConversionChart();
-  buildTM();
   buildInputForms();
   buildPACards();
-  buildGrowthCharts();
 
-  // Update the dashboard stat cards too
-  const total = (key) => networkTotal(key);
+  // Only rebuild charts if their view is currently active
+  const active = document.querySelector('.view.active')?.id?.replace('view-', '');
+  if (active === 'dashboard')  buildDashboardCharts();
+  if (active === 'od-model')   buildODICompareChart();
+  if (active === 'monthly')    buildMonthlyStackedChart();
+  if (active === 'conversion') buildConversionChart();
+  if (active === 'tm')         buildAPDPerMemberChart();
+  if (active === 'growth')     buildGrowthCharts();
+
+  // Update dashboard stat cards
   const el = id => document.getElementById(id);
-  if (el('stat-apd')) el('stat-apd').textContent = total('apd');
-  if (el('stat-re'))  el('stat-re').textContent  = total('re');
-  if (el('stat-co'))  el('stat-co').textContent  = total('co');
-  if (el('stat-ogv')) el('stat-ogv').textContent = total('ogv');
-  if (el('stat-igv')) el('stat-igv').textContent = total('igv');
-  if (el('stat-ogta'))el('stat-ogta').textContent= total('ogta');
+  if (el('stat-apd'))  el('stat-apd').textContent  = networkTotal('apd');
+  if (el('stat-re'))   el('stat-re').textContent   = networkTotal('re');
+  if (el('stat-co'))   el('stat-co').textContent   = networkTotal('co');
+  if (el('stat-ogv'))  el('stat-ogv').textContent  = networkTotal('ogv');
+  if (el('stat-igv'))  el('stat-igv').textContent  = networkTotal('igv');
+  if (el('stat-ogta')) el('stat-ogta').textContent = networkTotal('ogta');
 };

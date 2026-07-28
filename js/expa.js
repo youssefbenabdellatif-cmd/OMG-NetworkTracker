@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   expa.js — EXPA GraphQL Integration (v6.4 — Header-Auth Patched)
+   expa.js — EXPA GraphQL Integration (v7.0 — Monthly Data)
    AIESEC in Greece · Network Tracker 25.26
    ═══════════════════════════════════════════════════════════ */
 
 const EXPA_CONFIG = {
-  TOKEN:      'dL770JtlJIEtRbbnTNz_LHwcfwj70IT01FfjDQ5QPTc', // Verified 43-char token
+  TOKEN:      'dL770JtlJIEtRbbnTNz_LHwcfwj70IT01FfjDQ5QPTc',
   MC_ID:      1555,
   TERM_START: '2026-02-01',
   TERM_END:   '2027-01-31',
@@ -27,10 +27,25 @@ const EXPA_CONFIG = {
     'OE Volos':            'OE Volos',
     'OE UOI':              'OE UOI',
   },
+
+  MONTHS: [
+    { key: 'feb', label: 'Feb', from: '2026-02-01', to: '2026-02-28' },
+    { key: 'mar', label: 'Mar', from: '2026-03-01', to: '2026-03-31' },
+    { key: 'apr', label: 'Apr', from: '2026-04-01', to: '2026-04-30' },
+    { key: 'may', label: 'May', from: '2026-05-01', to: '2026-05-31' },
+    { key: 'jun', label: 'Jun', from: '2026-06-01', to: '2026-06-30' },
+    { key: 'jul', label: 'Jul', from: '2026-07-01', to: '2026-07-31' },
+    { key: 'aug', label: 'Aug', from: '2026-08-01', to: '2026-08-31' },
+    { key: 'sep', label: 'Sep', from: '2026-09-01', to: '2026-09-30' },
+    { key: 'oct', label: 'Oct', from: '2026-10-01', to: '2026-10-31' },
+    { key: 'nov', label: 'Nov', from: '2026-11-01', to: '2026-11-30' },
+    { key: 'dec', label: 'Dec', from: '2026-12-01', to: '2026-12-31' },
+    { key: 'jan', label: 'Jan', from: '2027-01-01', to: '2027-01-31' },
+  ],
 };
 
 /* ═══════════════════════════════════════════════════════════
-   1. CORE FETCH HELPER (With strict header authorization)
+   1. CORE FETCH HELPER
    ═══════════════════════════════════════════════════════════ */
 async function expaQuery(query) {
   const cleanToken = EXPA_CONFIG.TOKEN.trim();
@@ -92,6 +107,11 @@ function buildBatchedQuery() {
     q += `  lc_${id}_iGTa_re:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GTa}], date_realized: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
     q += `  lc_${id}_iGTa_co:  allOpportunityApplication(filters: { opportunity_home_lc: [${id}], programmes: [${GTa}], status: "completed", experience_end_date: { from: "${S}", to: "${E}" } }) { paging { total_items } }\n`;
 
+    // ── Monthly APDs (all programmes combined, outbound) ──
+    EXPA_CONFIG.MONTHS.forEach(m => {
+      q += `  lc_${id}_mo_${m.key}: allOpportunityApplication(filters: { person_home_lc: [${id}], date_approved: { from: "${m.from}", to: "${m.to}" } }) { paging { total_items } }\n`;
+    });
+
     // ── Signups ──
     q += `  lc_${id}_su: allPeople(filters: { home_committee: ${id} }) { paging { total_items } }\n`;
   }
@@ -106,45 +126,43 @@ function buildBatchedQuery() {
 function parseBatchedResponse(data, fullName, id) {
   const getCount = (key) => data[`lc_${id}_${key}`]?.paging?.total_items ?? 0;
 
-  const oGV_app  = getCount('oGV_app');
   const oGV_apd  = getCount('oGV_apd');
   const oGV_re   = getCount('oGV_re');
   const oGV_co   = getCount('oGV_co');
 
-  const iGV_app  = getCount('iGV_app');
   const iGV_apd  = getCount('iGV_apd');
   const iGV_re   = getCount('iGV_re');
   const iGV_co   = getCount('iGV_co');
 
-  const oGTa_app = getCount('oGTa_app');
   const oGTa_apd = getCount('oGTa_apd');
   const oGTa_re  = getCount('oGTa_re');
   const oGTa_co  = getCount('oGTa_co');
 
-  const iGTa_app = getCount('iGTa_app');
   const iGTa_apd = getCount('iGTa_apd');
   const iGTa_re  = getCount('iGTa_re');
   const iGTa_co  = getCount('iGTa_co');
 
-  const su       = getCount('su');
-
-  const app = oGV_app  + iGV_app  + oGTa_app  + iGTa_app;
+  const su  = getCount('su');
   const apd = oGV_apd  + iGV_apd  + oGTa_apd  + iGTa_apd;
   const re  = oGV_re   + iGV_re   + oGTa_re   + iGTa_re;
   const co  = oGV_co   + iGV_co   + oGTa_co   + iGTa_co;
 
+  // Monthly APDs from real EXPA data
+  const monthly = EXPA_CONFIG.MONTHS.map(m => getCount(`mo_${m.key}`));
+
   return {
     fullName, lcId: id,
-    su, app, apd, re, co,
+    su, apd, re, co,
     ogv:  oGV_apd,
     igv:  iGV_apd,
     ogta: oGTa_apd,
     igta: iGTa_apd,
+    monthly,
     products: {
-      oGV:  { su: 0,  app: oGV_app,  apd: oGV_apd,  re: oGV_re,  co: oGV_co  },
-      iGV:  { su: 0,  app: iGV_app,  apd: iGV_apd,  re: iGV_re,  co: iGV_co  },
-      oGTa: { su: 0,  app: oGTa_app, apd: oGTa_apd, re: oGTa_re, co: oGTa_co },
-      iGTa: { su: 0,  app: iGTa_app, apd: iGTa_apd, re: iGTa_re, co: iGTa_co },
+      oGV:  { apd: oGV_apd,  re: oGV_re,  co: oGV_co  },
+      iGV:  { apd: iGV_apd,  re: iGV_re,  co: iGV_co  },
+      oGTa: { apd: oGTa_apd, re: oGTa_re, co: oGTa_co },
+      iGTa: { apd: iGTa_apd, re: iGTa_re, co: iGTa_co },
     },
   };
 }
@@ -159,21 +177,24 @@ function injectIntoTracker(results) {
     const lc = DATA?.lcs?.[shortKey];
     if (!lc) return;
 
-    lc.su   = entity.su;
-    lc.app  = entity.app;
-    lc.apd  = entity.apd;
-    lc.re   = entity.re;
-    lc.co   = entity.co;
-    lc.ogv  = entity.ogv;
-    lc.igv  = entity.igv;
-    lc.ogta = entity.ogta;
-    lc.igta = entity.igta;
-    
-    lc.funnel = { su: entity.su, app: entity.app, apd: entity.apd, re: entity.re, co: entity.co };
+    lc.su      = entity.su;
+    lc.apd     = entity.apd;
+    lc.re      = entity.re;
+    lc.co      = entity.co;
+    lc.ogv     = entity.ogv;
+    lc.igv     = entity.igv;
+    lc.ogta    = entity.ogta;
+    lc.igta    = entity.igta;
+    lc.monthly = entity.monthly;
+
+    lc.funnel = { su: entity.su, apd: entity.apd, re: entity.re, co: entity.co };
     lc.productFunnels = entity.products;
 
-    console.log(`[EXPA] ✓ ${shortKey} loaded.`);
+    console.log(`[EXPA] ✓ ${shortKey} — APD:${entity.apd} RE:${entity.re} CO:${entity.co} Monthly:[${entity.monthly.join(',')}]`);
   });
+
+  // Update DATA.months labels to match EXPA months
+  DATA.months = EXPA_CONFIG.MONTHS.map(m => m.label);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -182,9 +203,12 @@ function injectIntoTracker(results) {
 function updateWelcomeBanner(results) {
   const sum = (key) => results.reduce((s, r) => s + (r[key] ?? 0), 0);
   const fields = {
-    'w-apds': sum('apd'), 'w-re':   sum('re'),   'w-co':   sum('co'),
-    'w-su':   sum('su'),  'w-ogv':  sum('ogv'),  'w-igv':  sum('igv'),
-    'w-ogta': sum('ogta'),'w-igta': sum('igta'),
+    'w-apds': sum('apd'),
+    'w-re':   sum('re'),
+    'w-co':   sum('co'),
+    'w-ogv':  sum('ogv'),
+    'w-igv':  sum('igv'),
+    'w-ogta': sum('ogta'),
   };
   Object.entries(fields).forEach(([id, val]) => {
     const el = document.getElementById(id);
@@ -196,11 +220,12 @@ function updateWelcomeBanner(results) {
    6. MAIN ENTRY POINT
    ═══════════════════════════════════════════════════════════ */
 async function loadEXPAData() {
-  if (!EXPA_CONFIG.TOKEN || EXPA_CONFIG.TOKEN === 'PASTE_YOUR_TOKEN_HERE') {
+  if (!EXPA_CONFIG.TOKEN || EXPA_CONFIG.TOKEN === 'YOUR_TOKEN_HERE') {
+    console.warn('[EXPA] No token set — skipping live data fetch.');
     return;
   }
 
-  console.log('[EXPA] Fetching live data instantly...');
+  console.log('[EXPA] Fetching live data...');
   showBanner('loading');
 
   try {
@@ -223,13 +248,13 @@ async function loadEXPAData() {
     };
 
     showBanner('success');
-    
+
     try {
       if (typeof window.renderAll === 'function') {
         window.renderAll();
       }
-    } catch(renderErr) {
-      console.warn('[EXPA] UI Render encountered a non-fatal error:', renderErr);
+    } catch (renderErr) {
+      console.warn('[EXPA] UI Render non-fatal error:', renderErr);
     }
 
   } catch (err) {

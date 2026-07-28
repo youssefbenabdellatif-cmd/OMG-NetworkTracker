@@ -440,7 +440,7 @@
 
       <div class="filter-bar">
         <span class="filter-label">Filter:</span>
-        <button class="filter-btn active" onclick="filterLC('all', this)">All Entities</button>
+        <button class="filter-btn active" onclick="filterLC('all', this)">All LCs</button>
         <button class="filter-btn" onclick="filterLC('lc', this)">LCs Only</button>
         <button class="filter-btn" onclick="filterLC('oe', this)">IEs Only</button>
         <button class="filter-btn" onclick="filterLC('star', this)">⭐ Star</button>
@@ -454,7 +454,7 @@
           <thead>
             <tr>
               <th>Rank</th>
-              <th>Entity</th>
+              <th>LC</th>
               <th>Cluster</th>
               <th>APD Progress</th>
               <th>oGV</th>
@@ -483,7 +483,7 @@
 
       <div class="full-chart-card">
         <div class="chart-title">Monthly APD Progression — Network</div>
-        <div class="chart-sub">Cumulative APDs per month across all entities</div>
+        <div class="chart-sub">Cumulative APDs per month across all LCs</div>
         <canvas id="chart-monthly-trend" height="100"></canvas>
       </div>
 
@@ -594,40 +594,40 @@
       </div>
 
       <div class="ranking-panel active" id="rank-apd">
-        <div class="section-head"><h2>APD Rankings — All Entities</h2><span class="tag">Sorted by APDs</span></div>
+        <div class="section-head"><h2>APD Rankings — All LCs</h2><span class="tag">Sorted by APDs</span></div>
         <div class="lc-table-wrap">
           <table class="lc-table">
-            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <thead><tr><th>Rank</th><th>LC</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
             <tbody id="rank-apd-tbody"></tbody>
           </table>
         </div>
       </div>
 
       <div class="ranking-panel" id="rank-su">
-        <div class="section-head"><h2>SU Rankings — All Entities</h2><span class="tag">Sorted by Sign-Ups</span></div>
+        <div class="section-head"><h2>SU Rankings — All LCs</h2><span class="tag">Sorted by Sign-Ups</span></div>
         <div class="lc-table-wrap">
           <table class="lc-table">
-            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <thead><tr><th>Rank</th><th>LC</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
             <tbody id="rank-su-tbody"></tbody>
           </table>
         </div>
       </div>
 
       <div class="ranking-panel" id="rank-re">
-        <div class="section-head"><h2>RE Rankings — All Entities</h2><span class="tag">Sorted by Realized Exchanges</span></div>
+        <div class="section-head"><h2>RE Rankings — All LCs</h2><span class="tag">Sorted by Realized Exchanges</span></div>
         <div class="lc-table-wrap">
           <table class="lc-table">
-            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <thead><tr><th>Rank</th><th>LC</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
             <tbody id="rank-re-tbody"></tbody>
           </table>
         </div>
       </div>
 
       <div class="ranking-panel" id="rank-co">
-        <div class="section-head"><h2>CO Rankings — All Entities</h2><span class="tag">Sorted by Completed Exchanges</span></div>
+        <div class="section-head"><h2>CO Rankings — All LCs</h2><span class="tag">Sorted by Completed Exchanges</span></div>
         <div class="lc-table-wrap">
           <table class="lc-table">
-            <thead><tr><th>Rank</th><th>Entity</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
+            <thead><tr><th>Rank</th><th>LC</th><th>SU</th><th>APD (P/A)</th><th>RE (P/A)</th><th>CO (P/A)</th><th>Cluster</th><th>EU Rank</th><th>Global Rank</th></tr></thead>
             <tbody id="rank-co-tbody"></tbody>
           </table>
         </div>
@@ -652,8 +652,8 @@
         <span class="tag">APD per LC per month</span>
       </div>
       <div class="full-chart-card">
-        <div class="chart-title">Monthly APDs — All Entities Stacked</div>
-        <div class="chart-sub">Contribution per entity each month — LC brand colours</div>
+        <div class="chart-title">Monthly APDs — All LCs Stacked</div>
+        <div class="chart-sub">Contribution per LC each month — LC brand colours</div>
         <canvas id="chart-monthly-stacked" height="140"></canvas>
       </div>
       <div class="monthly-grid" id="monthly-cards"></div>
@@ -667,14 +667,14 @@
       </div>
       <div class="full-chart-card">
         <div class="chart-title">Funnel Efficiency</div>
-        <div class="chart-sub">APP→APD, APD→RE, RE→CO rates compared across entities</div>
+        <div class="chart-sub">APP→APD, APD→RE, RE→CO rates compared across LCs</div>
         <canvas id="chart-conversion" height="120"></canvas>
       </div>
       <div class="lc-table-wrap">
         <table class="lc-table">
           <thead>
             <tr>
-              <th>Entity</th><th>SU→APP %</th><th>APP→APD %</th>
+              <th>LC</th><th>SU→APP %</th><th>APP→APD %</th>
               <th>APD→RE %</th><th>RE→CO %</th><th>Overall CR</th><th>NPS Score</th>
             </tr>
           </thead>
@@ -687,7 +687,7 @@
     <div class="view" id="view-progress">
       <div class="section-head">
         <h2>Progress / Achievement by LC</h2>
-        <span class="tag">APD · RE · CO — P/A bars per entity</span>
+        <span class="tag">APD · RE · CO — P/A bars per LC</span>
       </div>
       <div class="alert warning">
         <span class="alert-icon">📊</span>
@@ -704,12 +704,12 @@
       </div>
       <div class="growth-grid">
         <div class="chart-card">
-          <div class="chart-title">Monthly APDs per Entity</div>
+          <div class="chart-title">Monthly APDs per LC</div>
           <div class="chart-sub">Monthly breakdown — LC brand colours</div>
           <canvas id="chart-growth-apd" height="220"></canvas>
         </div>
         <div class="chart-card">
-          <div class="chart-title">Cumulative APDs by Entity</div>
+          <div class="chart-title">Cumulative APDs by LC</div>
           <div class="chart-sub">Running total throughout the term</div>
           <canvas id="chart-growth-cumulative" height="220"></canvas>
         </div>
@@ -732,10 +732,10 @@
     <div class="view" id="view-tm">
       <div class="section-head">
         <h2>Team Management Dashboard</h2>
-        <span class="tag">Membership Health per Entity</span>
+        <span class="tag">Membership Health per LC</span>
       </div>
       <div class="stat-grid">
-        <div class="stat-card blue"><div class="stat-label">Total Members</div><div class="stat-value">482</div><div class="stat-sub">All entities combined</div></div>
+        <div class="stat-card blue"><div class="stat-label">Total Members</div><div class="stat-value">482</div><div class="stat-sub">All LCs combined</div></div>
         <div class="stat-card green"><div class="stat-label">Avg Retention</div><div class="stat-value">68%</div><div class="stat-sub">Network average</div></div>
         <div class="stat-card purple"><div class="stat-label">Advanced %</div><div class="stat-value">34%</div><div class="stat-sub">Members at L2+</div></div>
         <div class="stat-card amber"><div class="stat-label">NPS Score</div><div class="stat-value">+42</div><div class="stat-sub">Member satisfaction</div></div>
